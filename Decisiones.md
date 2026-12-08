@@ -1,5 +1,44 @@
 # Decisiones del Equipo — FutbolHub
 
+### 29/11/2026 — Conexión configurable del hub con Fakenodo (#29)
+
+- **Propuesta de Manuel:** resolver cliente y enlaces de registro desde
+  `ZENODO_API_URL`. Los ejemplos de desarrollo y el CI apuntan a Fakenodo;
+  producción conserva su valor por defecto y no carga el simulador.
+- **Validación:** subida completa del hub con HTTP local real y sin token,
+  persistencia del DOI y concepto, y enlace local del dataset.
+- **Estado:** aprobada por Juan María el 04/12/2026 sobre `86c8615`, con
+  CI completo en verde. Integrada en `trunk` el mismo día, conservando
+  CSV/ZIP, rebranding, edición de metadatos y CD. Desbloquea la sincronización
+  de fútbol de #24. Véase la [guía de configuración](../fakenodo-config.md).
+
+### 03/12/2026 — Propuesta de despliegue continuo (#9)
+
+- `workflow_run` escucha los tres CI de `main`; se exige su éxito para el
+  mismo SHA antes de enviar el hook con `ref` fijado a ese commit.
+- Se evitan duplicados con concurrencia y GitHub Deployments. `/health`
+  comprueba SQL y `RENDER_GIT_COMMIT`; una versión antigua con HTTP 200 no
+  confirma el despliegue nuevo. Los fallos abren una incidencia de prioridad alta.
+- **Estado:** revisión de Juan María sobre `695398a`; marker de integración
+  corregido en `fe20a51`, con CI completo en verde. Integración en `trunk`
+  el 03/12/2026, conservando el rebranding de #25 y los cambios de #37.
+  Pendiente la entrega 0.2.0 a `main` para validar el despliegue real. Véase la
+  [guía de despliegue continuo](../despliegue-continuo.md).
+
+### 02/12/2026 — Correcciones de la revisión de Render (#8)
+
+- Se retiran el host y puerto del documento público de evidencias.
+- Manuel confirma el despliegue Live de `main` en `9ba167f`, Auto-Deploy Off
+  y Health Check Path `/` guardados y que su compañero guardó el secreto del
+  deploy hook para #9. No se publica su valor.
+- `SELECT VERSION()` autenticado informa 11.6.2, distinto del acuerdo de
+  #51. El seguimiento TLS y esa diferencia se registran en
+  [#52](https://github.com/jjuanx/FutbolHub/issues/52), sin cambiar producción.
+- Corrección de la revisión de Alejandro del 01/12/2026 registrada en la
+  issue. CI completo verde de `18597ed` e integración publicada en `trunk`
+  el 03/12/2026 (`4171cb5`, actualizada en `8066ba4`). Detalles en la
+  [evidencia de Render](../evidencias/render-2026-11-30.md).
+
 ### 29/11/2026 — Propuesta de versionado de Fakenodo (#28)
 
 - **Propuesta de Manuel:** separar edición pendiente de metadatos y nuevas
@@ -130,3 +169,17 @@ Esta página recoge de forma cronológica todas las decisiones técnicas, arquit
 - **Motivo:** la segunda revisión solo confirmaba que se había hecho lo que el revisor ya había pedido por escrito, y retrasaba la integración hasta 48 h más. Mientras, la rama se aleja de `trunk` y las tareas que dependen de ella esperan. La trazabilidad no se pierde: la petición y la respuesta, con su commit, quedan en la issue.
 - **Cómo se aplica:** CONTRIBUTING (secciones 1, 6, 9 y 10) y `CI_issue_closed.yml`. El workflow acepta como última revisión un «❌ Cambios solicitados» si después hay un comentario `## Cambios aplicados` del responsable de la tabla *Seguimiento* que cite un commit existente del repositorio. Las reglas están en `.github/scripts/review-check.js`, con pruebas que ejecuta `CI_scripts.yml`.
 - **Aprobación y corrección del acta:** la regla la hablaron el PM y el equipo, y el PM la confirma el 02/12/2026. Corrige la §7.4 del acta fundacional, que pedía integrar «con el visto bueno» del revisor. La §9 del acta pide aprobar las modificaciones en reunión; se registra aquí para que quede constancia.
+
+---
+
+### 02/12/2026 — Contadores de descargas y visitas: únicos por navegador (#43)
+- **Decisión:** el contador de descargas y el de visitas de un dataset cuentan **únicos**: una vez por cada par (usuario o anónimo, cookie del navegador). Se muestran en la página del dataset, en Explore y en `/api/v1/datasets`.
+- **Motivo:** `DSDownloadRecordService` y `DSViewRecordService` ya registraban una fila por esa combinación. Contar todas las descargas dejaría que un mismo navegador subiera el contador con recargas, y el contador no reflejaría cuántas personas han descargado el dataset.
+- **Consecuencia:** quien borra las cookies o cambia de navegador vuelve a contar. Es el mismo criterio que ya usaban los ficheros (`HubfileDownloadRecord`, `HubfileViewRecord`).
+
+---
+
+### 04/12/2026 — Entrega 0.2.0
+- **Decisión:** Traer `main` a `trunk` (f64bf82, sin cambios de contenido), llevar `trunk` a `main` (fc64fb2), etiquetar `0.2.0` y publicar la [release 0.2.0](https://github.com/jjuanx/FutbolHub/releases/tag/0.2.0). Incluye lo integrado en `trunk` desde 0.1.0: Render y CD (#8, #9, #51), fakenodo (#26–#29), dominio de fútbol (#15, #16, #18, #19, #23, #25, #30), versiones y metadatos (#33, #37–#39), búsqueda (#21, #40–#42) y proceso (#49, #50). CI de `main` en verde (Commits, Lint, Pytest y `node --test`).
+- **Retraso:** el hito era el 30/11; la entrega dependía de #8 y #9, que se integraron entre el 03/12 y el 04/12.
+- **Pendiente:** el CD no pudo desplegar `fc64fb2` porque falta el secreto `RENDER_DEPLOY_HOOK_URL` en el repositorio (#59). Producción sigue en la versión de 0.1.0 hasta que se añada el secreto y se reejecute *Deploy on Render*.
